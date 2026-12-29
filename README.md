@@ -1,4 +1,4 @@
-# atomd 外部 AI 访问
+# atomd MCP：外部 AI 访问
 
 让 Claude Code、Claude、ChatGPT 等工具搜索和读取你的 atomd 库。它运行在**你自己的** Cloudflare 里，只能读，不能改。
 
@@ -12,7 +12,7 @@
 
    也可以点这里：
 
-   [![部署到 Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ryzencool/atomd-ai)
+   [![部署到 Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ryzencool/atomd-mcp)
 
 2. 把连接码粘贴到 `ATOMD_CODE`，点部署。
 3. 打开部署好的地址，点「在 atomd 中完成连接」。

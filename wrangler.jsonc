@@ -3,7 +3,7 @@
 // holds everything) and asks for one secret, ATOMD_CODE (.dev.vars.example).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "atomd-ai",
+  "name": "atomd-mcp",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
