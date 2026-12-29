@@ -14,9 +14,9 @@ const TABLES = `
   CREATE TABLE IF NOT EXISTS dirs(parent TEXT, name TEXT, oid BLOB, PRIMARY KEY(parent, name)) WITHOUT ROWID;
   -- The packs' sealed indexes, which never change.
   CREATE TABLE IF NOT EXISTS packs(pack TEXT PRIMARY KEY, idx BLOB) WITHOUT ROWID;
-  -- What the sign-in of Claude's and ChatGPT's websites keeps (./oauth.ts).
+  -- What signing in keeps (./oauth.ts).
   CREATE TABLE IF NOT EXISTS oauth(k TEXT PRIMARY KEY, v TEXT, until INT) WITHOUT ROWID;
-  -- Wrong tokens, by where they came from.
+  -- Wrong tokens, and asking to sign in, by where they came from.
   CREATE TABLE IF NOT EXISTS tries(ip TEXT PRIMARY KEY, since INT, n INT) WITHOUT ROWID;`;
 
 type Row = Record<string, any>;

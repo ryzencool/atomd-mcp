@@ -4,14 +4,14 @@ const TEXT = {
   zh: {
     connect: "就差一步", finish: "在 atomd 中完成连接", connected: "已连接",
     code: "部署时没有填好连接码", again: "请从 atomd 重新部署",
-    allow: (name: string) => `允许 ${name} 读取这个库？`, token: "atomd 里的访问令牌", yes: "允许", no: "取消", wrong: "令牌不对",
-    wait: "试得太多了，十分钟后再来", client: "只能从 Claude 或 ChatGPT 登录", expired: "这个页面已失效，请重新连接",
+    allow: (name: string) => `允许 ${name} 读取这个库？`, app: (name: string) => `允许这台设备上的 ${name} 读取这个库？`, beware: "不是你自己要连的，就取消", token: "atomd 里的访问令牌", yes: "允许", no: "取消", wrong: "令牌不对",
+    wait: "试得太多了，十分钟后再来", expired: "这个页面已失效，请重新连接",
   },
   en: {
     connect: "One step left", finish: "Finish in atomd", connected: "Connected",
     code: "The connection code is missing or wrong", again: "Deploy again from atomd",
-    allow: (name: string) => `Let ${name} read this vault?`, token: "Access token from atomd", yes: "Allow", no: "Cancel", wrong: "Wrong token",
-    wait: "Too many tries. Come back in ten minutes", client: "Only Claude and ChatGPT can sign in", expired: "This page has expired. Connect again",
+    allow: (name: string) => `Let ${name} read this vault?`, app: (name: string) => `Let ${name} on this device read this vault?`, beware: "Cancel if you did not start this", token: "Access token from atomd", yes: "Allow", no: "Cancel", wrong: "Wrong token",
+    wait: "Too many tries. Come back in ten minutes", expired: "This page has expired. Connect again",
   },
 };
 type Lang = keyof typeof TEXT;
@@ -68,15 +68,21 @@ export function front(req: Request, state: "code" | "connect" | "connected", ori
   return page(lang, `<h1>${t.connect}</h1><a class="main" href="atomd://ai?at=${encodeURIComponent(origin)}">${t.finish}</a>`, { headers, script: WATCH });
 }
 
-export function signIn(req: Request, d: { name: string; domain: string; handle: string; wrong: boolean }, headers: Headers): Response {
-  const lang = language(req), t = TEXT[lang];
-  return page(lang, `<h1>${escape(t.allow(d.name.slice(0, 60)))}</h1><p>${escape(d.domain)}</p>
+/** Who asks to read the vault: `known`, a website by its own name; `site`, any other by its address; `app`, on this device. */
+export type Asker = { kind: "known"; name: string; site: string } | { kind: "site" | "app"; name: string };
+
+export function signIn(req: Request, d: { who: Asker; handle: string; wrong: boolean }, headers: Headers): Response {
+  const lang = language(req), t = TEXT[lang], { who } = d;
+  // An address is shown whole: its end says whose it is.
+  const name = who.kind === "site" ? who.name : who.name.slice(0, 60);
+  const under = who.kind === "known" ? who.site : who.kind === "site" ? t.beware : "";
+  return page(lang, `<h1>${escape((who.kind === "app" ? t.app : t.allow)(name))}</h1>${under && `<p>${escape(under)}</p>`}
 <form method="post"><input type="hidden" name="handle" value="${escape(d.handle)}"><input type="password" name="token" placeholder="${t.token}" aria-label="${t.token}" autocomplete="off" autofocus${d.wrong ? ' aria-invalid="true"' : ""}>${d.wrong ? `<p role="alert">${t.wrong}</p>` : ""}
 <div class="row"><button class="main" name="decision" value="approve">${t.yes}</button><button name="decision" value="deny">${t.no}</button></div></form>`,
     { headers, status: d.wrong ? 403 : 200 });
 }
 
-export function problem(req: Request, what: "wait" | "client" | "expired", status: number): Response {
+export function problem(req: Request, what: "wait" | "expired", status: number): Response {
   const lang = language(req);
   return page(lang, `<h1>${TEXT[lang][what]}</h1>`, { status });
 }

@@ -30,8 +30,10 @@ npx wrangler secret put ATOMD_CODE   # 粘贴连接码
 ## 使用
 
 - **Claude Code**：atomd 的面板里有一行命令，复制到终端运行。
-- **Claude 网页、ChatGPT**：添加自定义连接器，地址是 `https://你的地址/mcp`，在打开的页面里填访问令牌。
+- **Claude 网页、ChatGPT、Cursor 等能登录（OAuth）的工具**：只填地址 `https://你的地址/mcp`，在打开的页面里填一次访问令牌，以后自动续期。
 - **其他工具**：地址同上，请求头带 `Authorization: Bearer <访问令牌>`。
+
+登录页会写明是谁要读：你电脑上的工具，或者一个网站的地址。不是你自己要连的，就取消。
 
 有三个工具：`search` 按词搜索，`read` 读一个文件，`list` 列出文件。只给 `.md` 文件，隐藏文件不给。
 

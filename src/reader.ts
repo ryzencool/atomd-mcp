@@ -34,6 +34,8 @@ export const TIMES = {
 };
 /** Wrong tokens from one address in ten minutes. */
 const TRIES = 10;
+/** So often may one address ask to sign in, in the same ten minutes. */
+const ASKS = 60;
 /** The saved connection's own words for the seal. */
 const AT_REST = "atomd ai v1 at rest";
 
@@ -107,6 +109,9 @@ export class Reader extends DurableObject<Env> {
       check: (req, token) => this.check(req, token),
       serve: (req) => mcp(req, this.ask, saved.name, version),
     });
+    if ((pathname === "/authorize" && req.method === "GET") || pathname === "/register") {
+      if (this.crowded(req)) return pathname === "/register" ? empty(429) : pages.problem(req, "wait", 429);
+    }
     return this.sign.fetch(req, this.ctx);
   }
 
@@ -194,6 +199,14 @@ export class Reader extends DurableObject<Env> {
     this.db.all("DELETE FROM tries WHERE since<=?", now - 10 * MINUTE);
     this.db.all("INSERT INTO tries VALUES (?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1", ip, now);
     return "no";
+  }
+  /** Whether the same address asks to sign in too often: anybody may, and each time is written down. */
+  private crowded(req: Request): boolean {
+    const ip = `sign-in ${address(req.headers.get("cf-connecting-ip") ?? "")}`, now = Date.now();
+    this.db.all("DELETE FROM tries WHERE since<=?", now - 10 * MINUTE);
+    if ((this.db.one("SELECT n FROM tries WHERE ip=?", ip)?.n ?? 0) >= ASKS) return true;
+    this.db.all("INSERT INTO tries VALUES (?,?,1) ON CONFLICT(ip) DO UPDATE SET n=n+1", ip, now);
+    return false;
   }
   private async refused(req: Request, bearer: boolean): Promise<Response | null> {
     const token = /^Bearer +(\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];

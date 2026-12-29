@@ -1,6 +1,7 @@
-// Signing in from Claude's and ChatGPT's websites (OAuth): the user types the
-// access token on our page once, and the website gets a token of its own.
-import OAuthProvider, { AuthorizationError, CimdFetchError, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
+// Signing in (OAuth), from Claude's and ChatGPT's websites, Claude Code, Cursor
+// and whatever else can: the user types the access token on our page once, and
+// who asked gets a token of its own. Anybody may ask; the page says who gets it.
+import OAuthProvider, { AuthorizationError, CimdFetchError, type ConsentDescription, type OAuthHelpers } from "@cloudflare/workers-oauth-provider";
 import * as pages from "./pages";
 import type { Tables } from "./tables";
 
@@ -16,10 +17,12 @@ export interface Sign {
   fetch(req: Request, ctx: DurableObjectState): Promise<Response>;
 }
 
-/** The websites that may ask, by where they name themselves and where the answer goes. */
+/** The websites whose own name the page shows. Any other goes by its address, which it can't make up. */
 const SITES = ["claude.ai", "claude.com", "chatgpt.com", "openai.com"];
-/** A website not used for this long signs in again. */
+/** Who isn't used for this long signs in again. */
 const IDLE = 180 * 24 * 3600;
+/** So many may have introduced themselves; past it, those nobody let in are forgotten. */
+const CLIENTS = 100;
 
 /** What the provider keeps, in the Durable Object: it goes with everything else, at once. */
 function store(db: Tables): KVNamespace {
@@ -45,9 +48,12 @@ function store(db: Tables): KVNamespace {
 }
 
 export function oauth({ origin, storage, check, serve }: Options): Sign {
-  const local = origin.startsWith("http:");
-  const site = (url: string) => URL.canParse(url) && new URL(url).protocol === "https:" && SITES.includes(new URL(url).hostname);
-  const here = (url: string) => local && /^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url);
+  /** Who gets the answer: a website known by name, an app on the user's own device, or another website. */
+  function asker(c: ConsentDescription): pages.Asker {
+    if (new URL(c.redirectUri).protocol !== "https:") return { kind: "app", name: c.clientName };
+    const known = SITES.includes(c.redirectHost) && c.clientDomain !== undefined && SITES.includes(c.clientDomain);
+    return known ? { kind: "known", name: c.clientName, site: c.redirectHost } : { kind: "site", name: c.redirectHost };
+  }
 
   async function authorize(req: Request, oauth: OAuthHelpers): Promise<Response> {
     try {
@@ -68,14 +74,9 @@ export function oauth({ origin, storage, check, serve }: Options): Sign {
         // The same page again, for another try: what is asked for is in its address.
         wrong = true;
       }
-      const q = new URL(req.url).searchParams, id = q.get("client_id") ?? "", to = q.get("redirect_uri") ?? "";
-      if (!(site(to) && site(id)) && !(here(to) && !URL.canParse(id))) {
-        console.log("sign-in refused:", id.slice(0, 200), to.slice(0, 200));
-        return pages.problem(req, "client", 400);
-      }
       const request = await oauth.parseAuthRequest(new Request(req.url, { headers: req.headers }));
       const client = await oauth.describeConsent(request), consent = await oauth.beginConsent(request);
-      return pages.signIn(req, { name: client.clientName, domain: client.redirectHost, handle: consent.handle, wrong }, consent.headers);
+      return pages.signIn(req, { who: asker(client), handle: consent.handle, wrong }, consent.headers);
     } catch (e) {
       if (e instanceof AuthorizationError && e.redirectTo) return Response.redirect(e.redirectTo, 302);
       if (e instanceof AuthorizationError || e instanceof CimdFetchError) {
@@ -95,9 +96,17 @@ export function oauth({ origin, storage, check, serve }: Options): Sign {
     } as any,
     authorizeEndpoint: "/authorize",
     tokenEndpoint: "/token",
-    // The websites name themselves by an address of theirs. Anybody may register on this computer only, for the tests.
+    // They name themselves by an address of theirs, or introduce themselves here first.
     clientIdMetadataDocumentEnabled: true,
-    ...(local ? { clientRegistrationEndpoint: "/register" } : {}),
+    clientRegistrationEndpoint: "/register",
+    clientRegistrationTTL: IDLE,
+    clientRegistrationCallback: () => {
+      if (storage.one("SELECT count(*) n FROM oauth WHERE substr(k,1,7)='client:'")!.n < CLIENTS) return;
+      storage.all(`DELETE FROM oauth WHERE substr(k,1,7)='client:' AND substr(k,8) NOT IN
+        (SELECT json_extract(v,'$.clientId') FROM oauth WHERE substr(k,1,6)='grant:' AND json_extract(v,'$.clientId') IS NOT NULL)`);
+    },
+    // cursor:// and the like: an app on the user's own device.
+    allowPrivateUseRedirectUris: true,
     scopesSupported: ["read", "offline_access"],
     requiredScopes: ["read"],
     refreshTokenTTL: IDLE,
