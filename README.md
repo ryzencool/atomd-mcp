@@ -68,7 +68,7 @@ proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
-先配好域名，再从 `https://` 的地址完成连接：连上以后，程序只认当时的那个地址。同步服务器的地址不能是 `localhost`，容器里连不到，要用局域网地址或域名。
+先配好域名，再从 `https://` 的地址完成连接：连上以后，程序只认当时的那个地址。同步服务器的地址不能是 `localhost` 或 `nas.local` 这样的名字，容器里连不到，要用局域网 IP 或域名。
 
 ## 使用
 
