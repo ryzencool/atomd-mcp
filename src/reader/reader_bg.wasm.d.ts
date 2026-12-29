@@ -1,0 +1,31 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_code_free: (a: number, b: number) => void;
+export const __wbg_content_free: (a: number, b: number) => void;
+export const __wbg_vault_free: (a: number, b: number) => void;
+export const __wbg_words_free: (a: number, b: number) => void;
+export const code_open: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+export const code_parse: (a: number, b: number) => number;
+export const code_seal: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+export const content_add: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+export const content_new: () => number;
+export const content_page: (a: number, b: number, c: number, d: number) => void;
+export const content_snippet: (a: number, b: number, c: number, d: number) => void;
+export const content_words: (a: number) => number;
+export const fts_query: (a: number, b: number, c: number) => void;
+export const index_version: () => number;
+export const matches: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
+export const vault_head: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const vault_in_pack: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+export const vault_meta: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const vault_new: (a: number, b: number, c: number) => void;
+export const vault_removed: (a: number, b: number, c: number, d: number, e: number) => number;
+export const words: (a: number, b: number) => number;
+export const words_body: (a: number, b: number) => void;
+export const words_tails: (a: number, b: number) => void;
+export const __wbindgen_export: (a: number) => void;
+export const __wbindgen_add_to_stack_pointer: (a: number) => number;
+export const __wbindgen_export2: (a: number, b: number) => number;
+export const __wbindgen_export3: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_export4: (a: number, b: number, c: number) => void;

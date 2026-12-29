@@ -1,0 +1,20 @@
+// atomd for AI: a read-only MCP server for one synced vault, on the user's own
+// Cloudflare. "Deploy to Cloudflare" makes the Durable Object named here (it
+// holds everything) and asks for one secret, ATOMD_CODE (.dev.vars.example).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "atomd-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    // Signing in fetches what Claude's and ChatGPT's websites say about
+    // themselves; the sync server may be a Worker of the same account.
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "READER", "class_name": "Reader" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reader"] }]
+}
