@@ -107,7 +107,7 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   docker run -d --name atomd-mcp --restart unless-stopped -p 8788:8787 -v atomd-mcp:/data -e ATOMD_CODE="$code" ghcr.io/ryzencool/atomd-mcp:1
   ```
 
-两种更新后连接都不受影响。要换连接码，改掉 `ATOMD_CODE`，再从 atomd 重新连接。
+两种更新后连接都不受影响。要换连接码，改掉 `ATOMD_CODE`，再从 atomd 重新连接；用一行命令启动的，先运行 `docker rm -f atomd-mcp`，再运行 atomd 新复制的命令。
 
 不用备份：数据丢了，从 atomd 重新连接就会重新读入。各版本的改动见 [CHANGELOG.md](CHANGELOG.md)。
 
