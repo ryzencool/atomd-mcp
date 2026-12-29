@@ -8,6 +8,9 @@ COPY . .
 RUN docker/bundle.sh /app && cp node_modules/@cloudflare/workerd-linux-*/bin/workerd /workerd
 
 FROM debian:bookworm-slim
+# workerd doesn't start without the certificates it checks https with.
+RUN --mount=type=tmpfs,target=/var/lib/apt/lists --mount=type=tmpfs,target=/var/cache/apt \
+    apt-get update && apt-get install -y --no-install-recommends ca-certificates
 RUN useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin atomd \
     && mkdir /data && chown atomd /data
 COPY --from=build /workerd /usr/local/bin/workerd
