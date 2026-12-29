@@ -14,6 +14,12 @@ export interface Env {
   READER: DurableObjectNamespace<Reader>;
   /** What the user pasted when deploying: the one secret. */
   ATOMD_CODE?: string;
+  /**
+   * On a server of the user's own (docker/): the way to the sync server, which
+   * may be at home beside it. What anybody can have fetched, as signing in
+   * does, goes to the internet only.
+   */
+  SYNC?: Fetcher;
 }
 
 /** Kept sealed. Of the token there is only its SHA-256. */
@@ -58,7 +64,7 @@ export class Reader extends DurableObject<Env> {
   protected db = new Tables(this.ctx.storage);
   private code = Code.parse(this.env.ATOMD_CODE ?? "") ?? null;
   private saved: Saved | null = this.restore();
-  private library: Library | null = this.saved && new Library(this.db, this.saved);
+  private library: Library | null = this.saved && this.open(this.saved);
   private sign: Sign | null = null;
 
   // Reading: an alarm is on its way or at work, until `done`.
@@ -73,6 +79,11 @@ export class Reader extends DurableObject<Env> {
     // Sealed with another code: deployed anew, and to be connected anew.
     const plain = sealed && this.code?.open("at rest", AT_REST, Buffer.from(sealed, "base64url"));
     return plain ? JSON.parse(new TextDecoder().decode(plain)) : null;
+  }
+
+  private open(link: Link) {
+    const { SYNC } = this.env;
+    return new Library(this.db, link, { fetch: (at: any, init?: any) => (SYNC ? SYNC.fetch(at, init) : fetch(at, init)) as Promise<any> });
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -103,6 +114,8 @@ export class Reader extends DurableObject<Env> {
         if (refused.status === 429) return refused;
       }
     }
+    // Signing in needs https. At home, without it, there is the token.
+    if (url.protocol === "http:" && !own(url.hostname)) return this.refused(req, false).then((r) => (pathname === "/mcp" ? r! : empty(404)));
     this.sign ??= oauth({
       origin: saved.origin,
       storage: this.db,
@@ -117,8 +130,11 @@ export class Reader extends DurableObject<Env> {
 
   private front(req: Request, url: URL): Response {
     if (req.method !== "GET" && req.method !== "HEAD") return empty(405);
-    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-    if (url.protocol === "http:" && !local) return Response.redirect(`https://${url.host}/`, 301);
+    if (url.protocol === "http:" && !own(url.hostname)) {
+      if (!this.env.SYNC) return Response.redirect(`https://${url.host}/`, 301);
+      // Perhaps it was https as far as the proxy before us, which didn't say so.
+      if (!home(url.hostname)) return pages.plain(req);
+    }
     return pages.front(req, !this.code ? "code" : this.saved ? "connected" : "connect", url.origin);
   }
 
@@ -167,7 +183,7 @@ export class Reader extends DurableObject<Env> {
     }
     this.saved = now;
     this.sign = null;
-    this.library = new Library(this.db, now);
+    this.library = this.open(now);
     this.fails = this.last = 0;
     this.running = false;
     await gone;
@@ -308,6 +324,18 @@ export class Reader extends DurableObject<Env> {
       : this.running ? "Newer changes are still being read." : undefined;
     return { value: f(library), note };
   };
+}
+
+/** This computer. */
+const own = (host: string) => host === "localhost" || host === "127.0.0.1";
+/** A network the user's own devices share, where atomd takes plain http (crates/atomd-sync-remote, server/address.rs). */
+function home(host: string): boolean {
+  const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
+  if (v4) {
+    const a = Number(v4[1]), b = Number(v4[2]);
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b < 128);
+  }
+  return !/[.:]/.test(host) || /\.(localhost|local|lan|home\.arpa|internal|ts\.net)$/.test(host);
 }
 
 /** Where a request is from: an IPv6 network counts as one. */

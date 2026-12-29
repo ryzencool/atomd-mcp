@@ -6,12 +6,14 @@ const TEXT = {
     code: "部署时没有填好连接码", again: "请从 atomd 重新部署",
     allow: (name: string) => `允许 ${name} 读取这个库？`, app: (name: string) => `允许这台设备上的 ${name} 读取这个库？`, beware: "不是你自己要连的，就取消", token: "atomd 里的访问令牌", yes: "允许", no: "取消", wrong: "令牌不对",
     wait: "试得太多了，十分钟后再来", expired: "这个页面已失效，请重新连接",
+    plain: "这个网址要用 https", proxy: "已经是 https？让反向代理带上 X-Forwarded-Proto",
   },
   en: {
     connect: "One step left", finish: "Finish in atomd", connected: "Connected",
     code: "The connection code is missing or wrong", again: "Deploy again from atomd",
     allow: (name: string) => `Let ${name} read this vault?`, app: (name: string) => `Let ${name} on this device read this vault?`, beware: "Cancel if you did not start this", token: "Access token from atomd", yes: "Allow", no: "Cancel", wrong: "Wrong token",
     wait: "Too many tries. Come back in ten minutes", expired: "This page has expired. Connect again",
+    plain: "This address needs https", proxy: "Already https? Have your reverse proxy send X-Forwarded-Proto",
   },
 };
 type Lang = keyof typeof TEXT;
@@ -85,4 +87,10 @@ export function signIn(req: Request, d: { who: Asker; handle: string; wrong: boo
 export function problem(req: Request, what: "wait" | "expired", status: number): Response {
   const lang = language(req);
   return page(lang, `<h1>${TEXT[lang][what]}</h1>`, { status });
+}
+
+/** On a server of the user's own: open to the internet without https. */
+export function plain(req: Request): Response {
+  const lang = language(req), t = TEXT[lang];
+  return page(lang, `<h1>${t.plain}</h1><p>${t.proxy}</p>`, { status: 400 });
 }

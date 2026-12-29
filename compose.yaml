@@ -1,0 +1,18 @@
+# On a server of one's own. Beside this file, .env with the code atomd copied:
+#   ATOMD_CODE=...
+# then: docker compose up -d
+name: atomd-mcp
+
+services:
+  mcp:
+    image: ghcr.io/ryzencool/atomd-mcp:${ATOMD_MCP_VERSION:-1}
+    restart: unless-stopped
+    environment:
+      ATOMD_CODE: ${ATOMD_CODE:?the connection code from atomd}
+    ports:
+      - "${ATOMD_MCP_BIND:-0.0.0.0}:${ATOMD_MCP_PORT:-8788}:8787"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

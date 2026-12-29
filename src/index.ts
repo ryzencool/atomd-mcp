@@ -26,6 +26,11 @@ export default {
     const { pathname } = new URL(req.url);
     if (!PATHS.has(pathname) && !pathname.startsWith("/.well-known/oauth-")) return new Response(null, { status: 404 });
     const reader = env.READER.get(env.READER.idFromName("vault"));
+    // On a server of the user's own only the proxy before us knows who asks.
+    if (env.SYNC) {
+      req = new Request(req);
+      req.headers.set("cf-connecting-ip", req.headers.get("x-forwarded-for")?.split(",").at(-1)!.trim() ?? "");
+    }
     if (req.method === "GET" || req.method === "HEAD") return reader.fetch(req);
     const whole = await body(req);
     return whole ? reader.fetch(new Request(req, { body: whole })) : new Response(null, { status: 413 });

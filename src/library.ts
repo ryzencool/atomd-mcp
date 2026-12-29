@@ -82,7 +82,7 @@ export class Library {
   /** Asked for before its turn. */
   private first = new Set<string>();
 
-  constructor(private db: Tables, private link: Link) {
+  constructor(private db: Tables, private link: Link, private server: { fetch: typeof fetch }) {
     this.vault = new Vault(Buffer.from(link.key, "base64url"));
     if (db.get<{ index: number }>("read")?.index !== index_version()) {
       db.empty();
@@ -118,7 +118,7 @@ export class Library {
     this.asked++;
     let r: Response;
     try {
-      r = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.any([this.stopped.signal, AbortSignal.timeout(30_000)]) });
+      r = await this.server.fetch(url, { ...init, redirect: "manual", signal: AbortSignal.any([this.stopped.signal, AbortSignal.timeout(30_000)]) });
     } catch (e) {
       this.live();
       throw new Problem("server", `no answer: ${(e as Error).name}`);
